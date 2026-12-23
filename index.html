@@ -91,7 +91,7 @@
   }
   .viewer-grid{display:flex;flex-wrap:wrap}
   #scene{
-    flex:1 1 440px;min-width:0;height:460px;position:relative;
+    flex:1 1 440px;min-width:0;height:560px;position:relative;
     background:linear-gradient(170deg,#FFFFFF 0%,#EEF1F6 100%);
     cursor:grab;touch-action:none;
   }
@@ -132,8 +132,8 @@
   #tmjplate{position:absolute;inset:14px 14px 54px;width:calc(100% - 28px);
     height:calc(100% - 68px);object-fit:contain}
   .credit{
-    position:absolute;right:14px;bottom:58px;font-size:11px;color:var(--muted);
-    background:rgba(255,255,255,.8);padding:3px 8px;border-radius:8px;
+    position:absolute;right:14px;bottom:62px;font-size:11px;color:var(--muted);
+    background:rgba(255,255,255,.9);padding:3px 9px;border-radius:8px;
   }
   .stage-cap{
     position:absolute;left:18px;right:18px;bottom:14px;margin:0;
@@ -199,6 +199,7 @@
     flex:1 1 300px;min-width:0;padding:30px;border-left:1px solid var(--line);
     display:flex;flex-direction:column;gap:10px;
   }
+  @media(min-width:861px){.viewer-side{max-height:560px;overflow-y:auto}}
   @media(max-width:860px){.viewer-side{border-left:none;border-top:1px solid var(--line)}}
   .layer-btn{
     text-align:left;background:#F7F9FC;border:1px solid var(--line);border-radius:14px;
@@ -209,8 +210,13 @@
   .layer-btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
   .layer-btn[aria-pressed="true"] .btn-sub{color:#C9D3E6}
   .swatch{width:14px;height:14px;border-radius:4px;margin-top:5px;flex:0 0 auto}
-  .btn-title{font-weight:600;font-size:15px}
-  .btn-sub{font-size:13px;color:var(--muted);margin-top:2px}
+  /* the viewer panel is light even though its section is dark */
+  .viewer-side .btn-title{color:var(--navy)}
+  .viewer-side .btn-sub{color:var(--muted)}
+  .layer-btn[aria-pressed="true"] .btn-title{color:#fff}
+  .layer-btn[aria-pressed="true"] .btn-sub{color:#C9D3E6}
+  .btn-title{display:block;font-weight:600;font-size:15px}
+  .btn-sub{display:block;font-size:13px;color:var(--muted);margin-top:3px}
 
   /* day toggle */
   #dayctl{
@@ -261,6 +267,8 @@
   .table-wrap{overflow-x:auto;margin-top:30px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
   table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
   th,td{text-align:left;padding:15px 20px;border-bottom:1px solid var(--line)}
+  td{color:var(--navy)}                 /* the table sits inside a dark band */
+  td span{color:var(--muted) !important}
   th{font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#F7F9FC}
   tr:last-child td{border-bottom:none}
   td b{color:var(--navy)}
@@ -276,7 +284,7 @@
   .band .lede,.band p{color:#C9D3E6}
   .band .eyebrow{color:var(--teal-light)}
   .band .step,.band .stat{background:#24365F;border-color:#35497A}
-  .band .btn-sub,.band .stat .lbl{color:#C9D3E6}
+  .band .stat .lbl{color:#C9D3E6}
 
   /* ---------- team / footer ---------- */
   .origin{
@@ -1010,6 +1018,8 @@ try {
     hyalMat
   );
   hyaline.position.y = INTERFACE_Y - HYAL_H/2;
+  hyalMat.depthWrite = false;      // so the cells inside are not hidden
+  hyaline.renderOrder = 4;
   group.add(hyaline);
 
   // slightly darker side wall shading, as in the reference drawing
@@ -1098,6 +1108,7 @@ try {
     color: PERI_DARK, roughness:0.35, metalness:0.05, transparent:true, opacity:1
   });
   const anchorMesh = new THREE.Mesh(mergeGeometries(anchorGeos), anchorMat);
+  anchorMesh.renderOrder = 1;
   group.add(anchorMesh);
   anchorGeos.forEach(g => g.dispose());
 
@@ -1108,7 +1119,7 @@ try {
   //   Day 21       : differentiated, ringed by new matrix
   // ============================================================
   const MSC_FI = new THREE.Color(0x1C1C22);   // as drawn in the reference
-  const MSC_HY = new THREE.Color(0x8E63C8);
+  const MSC_HY = new THREE.Color(0x9A4FD6);
   const CHOND  = new THREE.Color(0x2FD6BC);   // TGF-b3 + BMP-6 -> hyaline
   const FIBROC = new THREE.Color(0xF2A03E);   // CTGF + GDF-5   -> fibrocartilage
 
@@ -1124,11 +1135,13 @@ try {
   const haloGeo = new THREE.SphereGeometry(0.16, 14, 11);
 
   const cellsGroup = new THREE.Group();
+  cellsGroup.renderOrder = 2;
   group.add(cellsGroup);
   const halos = [];
 
   function seedCell(x, y, z, cellMat, haloMat, squash){
     const c = new THREE.Mesh(cellGeo, cellMat);
+    c.renderOrder = 2;
     c.position.set(x, y, z);
     c.scale.set(1.15, squash, 0.95);
     c.rotation.set(Math.random()*3, Math.random()*3, Math.random()*3);
@@ -1141,7 +1154,7 @@ try {
   }
 
   // encapsulated through the hydrogel
-  for (let i = 0; i < 28; i++){
+  for (let i = 0; i < 34; i++){
     const a = Math.random() * Math.PI * 2;
     const d = Math.sqrt(Math.random()) * R * 0.84;
     seedCell(Math.cos(a)*d, INTERFACE_Y - 0.14 - Math.random()*(HYAL_H - 0.26), Math.sin(a)*d, cellMatHy, haloMatHy, 0.9);
@@ -1217,7 +1230,7 @@ try {
   // ---- layer focus ----
   const buttons = [...document.querySelectorAll('.layer-btn')];
   const views = {
-    all:       { fibro:1.00, hyal:0.88, fibers:0.95, cells:1.00, cam:[4.6,2.6,5.0], lab:'all' },
+    all:       { fibro:1.00, hyal:0.56, fibers:0.95, cells:1.00, cam:[4.6,2.6,5.0], lab:'all' },
     fibro:     { fibro:1.00, hyal:0.12, fibers:0.25, cells:0.90, cam:[3.8,3.0,4.1], lab:'fibro' },
     interface: { fibro:0.35, hyal:0.16, fibers:1.00, cells:0.14, cam:[2.9,0.40,3.1], lab:'interface' },
     hyaline:   { fibro:0.10, hyal:0.55, fibers:0.22, cells:0.85, cam:[4.1,-1.2,4.5], lab:'hyaline' },
@@ -1277,7 +1290,7 @@ try {
     approach(anchorMat, target.fibers);
     approach(cellMatHy, target.cells);
     approach(cellMatFi, target.cells);
-    rimMat.opacity = 0.56 * hyalMat.opacity;
+    rimMat.opacity = 0.75 * hyalMat.opacity;
 
     // differentiation: colour shift + matrix halo growth
     prog += (diff - prog) * 0.06;
@@ -1442,4 +1455,3 @@ import { GLTFLoader }    from 'three/addons/loaders/GLTFLoader.js';
 
 </body>
 </html>
-
